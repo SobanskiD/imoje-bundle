@@ -33,7 +33,14 @@ class ImojeClientTest extends TestCase
         $client = $this->createImojeClient(['http_code'=>401]);
         $this->expectException(ImojeApiException::class);
         $response = $client->createPayment($paymentRequest);
-        $this->assertSame('https://api.imoje.pl/v1', $response->url);
+    }
+
+    public function testInvalidData(): void
+    {
+        $paymentRequest = $this->createPaymentRequest();
+        $client = $this->createImojeClient(invalidData: true);
+        $this->expectException(ImojeApiException::class);
+        $response = $client->createPayment($paymentRequest);
     }
 
     private function createPaymentRequest(): CreatePaymentRequest{
@@ -47,11 +54,10 @@ class ImojeClientTest extends TestCase
         return $paymentRequest;
     }
 
-    private function createImojeClient(array $overrides = []): ImojeClient
+    private function createImojeClient(array $overrides = [], bool $invalidData = false): ImojeClient
     {
-
-        $mockResponse = new MockResponse(
-            json_encode([
+        $payload = $invalidData ? ['invalid_payment'=> []] :
+            [
                 'payment' => [
                     'id' => 'payment_id',
                     'url'=> 'https://api.imoje.pl/v1',
@@ -61,7 +67,8 @@ class ImojeClientTest extends TestCase
                     'status' => 'status',
                     'isActive' => true,
                 ],
-            ]),$overrides);
+            ];
+        $mockResponse = new MockResponse(json_encode($payload),$overrides);
         $config = new ImojeConfig(
             'merchant_id',
             'service_id',
